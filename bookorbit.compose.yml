@@ -1,0 +1,94 @@
+services:
+  app:
+    image: ghcr.io/bookorbit/bookorbit:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: bookorbit
+      POSTGRES_PASSWORD: ${BOOKORBIT_DB_PASSWORD}
+      POSTGRES_DB: bookorbit
+      JWT_SECRET: ${BOOKORBIT_JWT_SECRET}
+      SETUP_BOOTSTRAP_TOKEN: ${BOOKORBIT_SETUP_TOKEN}
+      APP_URL: ${BOOKORBIT_APP_URL}
+      CLIENT_URL: ${BOOKORBIT_APP_URL}
+      TZ: America/Santiago
+      PUID: 1001
+      PGID: 1001
+      NODE_MAX_OLD_SPACE_SIZE: 2048
+      LIBRARY_BROWSE_ROOT: /books
+      MIGRATION_ENCRYPTION_KEY: ${BOOKORBIT_MIGRATION_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - bookorbit_data:/data
+      # Libros de Booklore: solo lectura durante la migración.
+      - booklore_books:/books:ro
+      # Portadas que Booklore guarda en /app/data/images.
+      - booklore_data:/booklore-data:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.bookorbit.rule=Host(`bookorbit.ghurtadodev.cl`)"
+      - "traefik.http.routers.bookorbit.entrypoints=https"
+      - "traefik.http.routers.bookorbit.tls=true"
+      - "traefik.http.routers.bookorbit.tls.certresolver=letsencrypt"
+      - "traefik.http.services.bookorbit.loadbalancer.server.port=3000"
+      - "traefik.http.middlewares.bookorbit-redirect.redirectscheme.scheme=https"
+      - "traefik.http.routers.bookorbit-http.rule=Host(`bookorbit.ghurtadodev.cl`)"
+      - "traefik.http.routers.bookorbit-http.entrypoints=http"
+      - "traefik.http.routers.bookorbit-http.middlewares=bookorbit-redirect"
+    networks:
+      - default
+      - booklore_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bookorbit
+      POSTGRES_PASSWORD: ${BOOKORBIT_DB_PASSWORD}
+      POSTGRES_DB: bookorbit
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - bookorbit_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - default
+
+volumes:
+  bookorbit_data:
+  bookorbit_postgres:
+  booklore_books:
+    external: true
+    name: booklore_booklore_books
+  booklore_data:
+    external: true
+    name: booklore_booklore_data
+
+networks:
+  booklore_net:
+    external: true
+    name: me2olbvyd2j6eqeumwy5rlyf
