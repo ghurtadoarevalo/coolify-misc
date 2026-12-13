@@ -27,7 +27,7 @@ services:
     volumes:
       - bookorbit_data:/data
       # Libros de Booklore: solo lectura durante la migración.
-      - booklore_books:/books:ro
+      - booklore_books:/books
       # Portadas que Booklore guarda en /app/data/images.
       - booklore_data:/booklore-data:ro
     labels:
