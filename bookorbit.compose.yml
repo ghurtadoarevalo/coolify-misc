@@ -26,10 +26,8 @@ services:
         condition: service_healthy
     volumes:
       - bookorbit_data:/data
-      # Libros de Booklore: solo lectura durante la migración.
+      # Biblioteca compartida: BookOrbit la usa en lectura/escritura.
       - booklore_books:/books
-      # Portadas que Booklore guarda en /app/data/images.
-      - booklore_data:/booklore-data:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.bookorbit.rule=Host(`bookorbit.ghurtadodev.cl`)"
@@ -43,7 +41,6 @@ services:
       - "traefik.http.routers.bookorbit-http.middlewares=bookorbit-redirect"
     networks:
       - default
-      - booklore_net
     read_only: true
     tmpfs:
       - /tmp
@@ -84,11 +81,3 @@ volumes:
   booklore_books:
     external: true
     name: booklore_booklore_books
-  booklore_data:
-    external: true
-    name: booklore_booklore_data
-
-networks:
-  booklore_net:
-    external: true
-    name: me2olbvyd2j6eqeumwy5rlyf
